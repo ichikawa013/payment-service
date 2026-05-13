@@ -19,7 +19,7 @@ Spring Security    Bucket4j + Redis
 ┌─────────────────────────────────────┐
 │           Controllers               │
 │  AuthController  AccountController  │
-│  PaymentController                  │
+│  PaymentController  LogController   │
 └─────────────────────────────────────┘
   │
   ▼
@@ -28,6 +28,7 @@ Spring Security    Bucket4j + Redis
 │  AuthService     AccountServices    │
 │  PaymentService  JwtService         │
 │  RateLimiterService                 │
+│  CustomUserDetailsService           │
 └─────────────────────────────────────┘
   │                    │
   ▼                    ▼
@@ -56,13 +57,16 @@ MongoDB             Redis
 | Layer | Technology |
 |---|---|
 | Language | Java 21 |
-| Framework | Spring Boot 3.4.5 |
+| Framework | Spring Boot 3.5.13 |
 | Database | MongoDB |
 | Cache / Rate Limit / Sessions | Redis |
-| Auth | JWT (jjwt 0.12.6) |
-| Rate Limiting | Bucket4j 8.18.0 + Lettuce |
-| Security | Spring Security 6 |
+| Auth | JWT (jjwt 0.13.0) |
+| Rate Limiting | Bucket4j 8.18.0 |
+| Redis Client | Lettuce |
+| Security | Spring Security |
 | Build | Maven |
+| Testing | JUnit 5 + Mockito + Apache JMeter |
+| API Documentation | Springdoc OpenAPI 2.8.6 |
 | Containerization | Docker + Docker Compose |
 
 ---
@@ -120,13 +124,18 @@ mvn spring-boot:run
 |---|---|---|---|
 | POST | `/payment/transfer` | Bearer | Transfer between accounts |
 
+### Logs
+| Method | Endpoint | Auth | Description |
+|---|---|---|---|
+| GET | `/log` | Admin | View application logs |
+
 ---
 
 ## 🔐 Authentication Flow
 
 ```
 POST /auth/login
-  → returns { accessToken (15min), refreshToken (7days) }
+  → returns { accessToken (1hr), refreshToken (7days) }
 
 All protected requests:
   → Header: Authorization: Bearer {accessToken}
@@ -138,7 +147,7 @@ POST /auth/refresh
 
 POST /auth/logout
   → deletes refresh token from Redis
-  → access token expires naturally after 15min
+  → access token expires naturally after 1hr
 ```
 
 ---
@@ -188,37 +197,50 @@ States handled:
 ```
 src/main/java/com/piyush/miniPaymentService/
 ├── component/
-│   ├── JwtAuthenticationFilter.java
-│   └── RateLimitFilter.java
+│   ├── JwtAuthenticationFilter.java      # JWT token validation filter
+│   └── RateLimitFilter.java              # Rate limiting filter
 ├── config/
-│   ├── CacheConfig.java
-│   ├── RateLimiterConfig.java
-│   └── SecurityConfig.java
+│   ├── CacheConfig.java                  # Redis cache configuration
+│   ├── RateLimiterConfig.java            # Bucket4j rate limiter setup
+│   └── SecurityConfig.java               # Spring Security configuration
 ├── controller/
-│   ├── AuthenticationController.java
-│   ├── AccountController.java
-│   └── PaymentController.java
+│   ├── AuthenticationController.java     # Auth endpoints (login, signup, refresh, logout)
+│   ├── AccountController.java            # Account operations (CRUD)
+│   ├── PaymentController.java            # Payment transfers
+│   └── LogController.java                # Application logs (admin only)
 ├── dto/
 │   ├── requests/
+│   │   ├── LoginRequest.java
+│   │   ├── RegisterRequest.java
+│   │   ├── UpdateRequest.java
+│   │   ├── TransferRequest.java
+│   │   ├── CreditRequest.java
+│   │   └── DebitRequest.java
 │   └── responses/
+│       └── AuthResponse.java             # Login/refresh response with tokens
 ├── entities/
-│   ├── Account.java
-│   ├── Transaction.java
-│   └── Role.java
+│   ├── Account.java                      # Account entity with @Version for optimistic locking
+│   ├── Transaction.java                  # Transaction record with idempotency key
+│   └── Role.java                         # User roles enum
 ├── exception/
-│   ├── GlobalExceptionHandler.java
-│   ├── BadRequestHandler.java
-│   └── ResourceNotFoundHandler.java
+│   ├── GlobalExceptionHandler.java       # Centralized exception handling
+│   ├── BadRequestHandler.java            # 400 errors
+│   └── ResourceNotFoundHandler.java      # 404 errors
 ├── repository/
-│   ├── AccountRepository.java
-│   └── TransactionRepository.java
-└── services/
-    ├── AccountServices.java
-    ├── AuthService.java
-    ├── JwtService.java
-    ├── PaymentService.java
-    ├── RateLimiterService.java
-    └── CustomUserDetailsService.java
+│   ├── AccountRepository.java            # MongoDB account queries
+│   └── TransactionRepository.java        # MongoDB transaction queries
+├── services/
+│   ├── AccountServices.java              # Account business logic
+│   ├── AuthService.java                  # Authentication & token management
+│   ├── JwtService.java                   # JWT token generation/validation
+│   ├── PaymentService.java               # Payment transfer logic
+│   ├── RateLimiterService.java           # Rate limit enforcement
+│   └── CustomUserDetailsService.java     # User details for Spring Security
+└── MiniPaymentServiceApplication.java    # Main Spring Boot application
+
+src/test/java/com/piyush/miniPaymentService/
+├── AccountServiceTests.java              # Unit tests (JUnit 5 + Mockito)
+└── MiniPaymentServiceApplicationTests.java
 ```
 
 ---
@@ -232,6 +254,10 @@ server.port=8081
 # JWT
 security.jwt.expiration-time=3600000       # 1 hour
 security.jwt.refresh-expiration=604800000  # 7 days
+security.jwt.secret-key=<your-secret-key>
+
+# MongoDB
+spring.data.mongodb.uri=mongodb://localhost:27017/paymentservice
 
 # Redis
 spring.data.redis.host=localhost
@@ -239,7 +265,28 @@ spring.data.redis.port=6379
 
 # Cache TTL
 spring.cache.redis.time-to-live=60000      # 1 minute
+spring.cache.type=redis
 ```
+
+---
+
+## 📚 API Documentation
+
+Interactive API docs with Swagger UI:
+
+**Swagger UI** — try all endpoints with auto-generated docs:
+```
+http://localhost:8081/swagger-ui/index.html
+```
+
+**OpenAPI JSON Spec** — machine-readable API specification:
+```
+http://localhost:8081/v3/api-docs
+```
+
+All endpoints are auto-documented with request/response schemas, examples, and validation rules.
+
+---
 
 ## 🧪 Testing
 
@@ -257,6 +304,7 @@ Import the collection and environment from `/postman` folder:
 Load tested under two scenarios:
 
 **Test 1: Sustained Load (10 concurrent users, 10s ramp-up)**
+
 | Metric | Result |
 |---|---|
 | Total Requests | 250 |
@@ -265,7 +313,10 @@ Load tested under two scenarios:
 | Avg Response Time | 78ms |
 | Max Response Time | 480ms |
 
+
+
 **Test 2: Spike Load (20 concurrent users, instant)**
+
 | Metric | Result |
 |---|---|
 | Total Requests | 200 |
@@ -279,6 +330,7 @@ Load tested under two scenarios:
 ### Unit Testing with JUnit 5 + Mockito
 
 5 test cases for core account operations:
+
 - **testFindByUsername** — retrieve account by username
 - **createAccountSuccess_Test** — account creation with password encoding
 - **testWithdrawMoney_success** — debit with idempotency key handling
@@ -292,15 +344,22 @@ Run tests: `mvn test`
 
 ## 📌 Key Design Decisions
 
-**Why optimistic locking over pessimistic?**
+**Why optimistic locking over pessimistic?**       
 Pessimistic locking holds DB locks for the duration of a transaction, hurting throughput. Optimistic locking detects conflicts only on write, retrying on failure — better for high-concurrency payment scenarios.
 
-**Why Redis for refresh tokens?**
+**Why Redis for refresh tokens?**  
 Storing refresh tokens in Redis with TTL allows instant revocation on logout. Without a store, tokens are valid until natural expiry regardless of logout.
 
-**Why Bucket4j over raw Redis INCR?**
+**Why Bucket4j over raw Redis INCR?**  
 Raw INCR has race conditions between check and decrement. Bucket4j uses atomic CAS Lua scripts, ensuring thread-safe token consumption across multiple app instances.
 
-**Why idempotency keys?**
+**Why idempotency keys?**  
 Network failures can cause clients to retry requests. Without idempotency keys, a retry would create duplicate transactions. The key ensures exactly-once processing regardless of retries.
 
+**Why separate LogController?**  
+Admin-only endpoint for monitoring. Kept separate from account operations to maintain clear separation of concerns and security boundaries.
+
+
+## 👤 Author
+
+Built by [Piyush Mishra](https://github.com/ichikawa013)
