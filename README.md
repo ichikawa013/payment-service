@@ -241,9 +241,9 @@ spring.data.redis.port=6379
 spring.cache.redis.time-to-live=60000      # 1 minute
 ```
 
----
+## 🧪 Testing
 
-## 🧪 Testing with Postman
+### Postman API Testing
 
 Import the collection and environment from `/postman` folder:
 
@@ -251,6 +251,42 @@ Import the collection and environment from `/postman` folder:
 2. Run **Login** — tokens auto-save to environment variables
 3. Run **Get My Account** — account ID auto-saves
 4. All other requests use `{{access_token}}` and `{{account_id}}` automatically
+
+### Load Testing with Apache JMeter
+
+Load tested under two scenarios:
+
+**Test 1: Sustained Load (10 concurrent users, 10s ramp-up)**
+| Metric | Result |
+|---|---|
+| Total Requests | 250 |
+| Success Rate | 64% |
+| Rate Limited (429) | 91 requests |
+| Avg Response Time | 78ms |
+| Max Response Time | 480ms |
+
+**Test 2: Spike Load (20 concurrent users, instant)**
+| Metric | Result |
+|---|---|
+| Total Requests | 200 |
+| Success Rate | 52% |
+| Rate Limited (429) | 95 requests |
+| Avg Response Time | 170ms |
+| Max Response Time | 347ms |
+
+**Conclusion**: API handles concurrent load gracefully with rate limiting engaged. No crashes, no data loss.
+
+### Unit Testing with JUnit 5 + Mockito
+
+5 test cases for core account operations:
+- **testFindByUsername** — retrieve account by username
+- **createAccountSuccess_Test** — account creation with password encoding
+- **testWithdrawMoney_success** — debit with idempotency key handling
+- **testDepositMoney_success** — credit with idempotency key handling
+- **testUpdateAccount_success** — update username
+- **testDeleteAccount_success** — delete account
+
+Run tests: `mvn test`
 
 ---
 

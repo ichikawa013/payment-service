@@ -1,0 +1,269 @@
+{
+  "info": {
+    "name": "Payment Service",
+    "_postman_id": "payment-service-collection",
+    "description": "Complete collection for Mini Payment Service",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "Auth",
+      "item": [
+        {
+          "name": "Signup",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"name\": \"piyush\",\n    \"password\": \"password123\",\n    \"balance\": 1000\n}"
+            },
+            "url": { "raw": "{{base_url}}/auth/signup", "host": ["{{base_url}}"], "path": ["auth", "signup"] }
+          }
+        },
+        {
+          "name": "Login (get tokens)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const res = pm.response.json();",
+                  "if (res.accessToken) {",
+                  "    pm.environment.set('access_token', res.accessToken);",
+                  "    pm.environment.set('refresh_token', res.refreshToken);",
+                  "    console.log('Tokens saved successfully');",
+                  "} else {",
+                  "    console.log('Login failed:', JSON.stringify(res));",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"username\": \"piyush\",\n    \"password\": \"password123\"\n}"
+            },
+            "url": { "raw": "{{base_url}}/auth/login", "host": ["{{base_url}}"], "path": ["auth", "login"] }
+          }
+        },
+        {
+          "name": "Refresh Token",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const res = pm.response.json();",
+                  "if (res.accessToken) {",
+                  "    pm.environment.set('access_token', res.accessToken);",
+                  "    console.log('Access token refreshed');",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"refreshToken\": \"{{refresh_token}}\"\n}"
+            },
+            "url": { "raw": "{{base_url}}/auth/refresh", "host": ["{{base_url}}"], "path": ["auth", "refresh"] }
+          }
+        },
+        {
+          "name": "Logout",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Authorization", "value": "Bearer {{access_token}}" }],
+            "url": { "raw": "{{base_url}}/auth/logout", "host": ["{{base_url}}"], "path": ["auth", "logout"] }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Account",
+      "item": [
+        {
+          "name": "Get My Account",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const res = pm.response.json();",
+                  "if (res.accountId) {",
+                  "    pm.environment.set('account_id', res.accountId);",
+                  "    console.log('Account ID saved:', res.accountId);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{access_token}}" }],
+            "url": { "raw": "{{base_url}}/account/me", "host": ["{{base_url}}"], "path": ["account", "me"] }
+          }
+        },
+        {
+          "name": "Get Account By ID",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{access_token}}" }],
+            "url": { "raw": "{{base_url}}/account/{{account_id}}", "host": ["{{base_url}}"], "path": ["account", "{{account_id}}"] }
+          }
+        },
+        {
+          "name": "Deposit Money",
+          "request": {
+            "method": "PUT",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{access_token}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"key\": \"txn-deposit-001\",\n    \"accountId\": \"{{account_id}}\",\n    \"amount\": 500\n}"
+            },
+            "url": { "raw": "{{base_url}}/account/credit", "host": ["{{base_url}}"], "path": ["account", "credit"] }
+          }
+        },
+        {
+          "name": "Withdraw Money",
+          "request": {
+            "method": "PUT",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{access_token}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"key\": \"txn-withdraw-001\",\n    \"accountId\": \"{{account_id}}\",\n    \"amount\": 100\n}"
+            },
+            "url": { "raw": "{{base_url}}/account/debit", "host": ["{{base_url}}"], "path": ["account", "debit"] }
+          }
+        },
+        {
+          "name": "Update Account",
+          "request": {
+            "method": "PUT",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{access_token}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"username\": \"piyush_updated\",\n    \"password\": \"newpassword123\"\n}"
+            },
+            "url": { "raw": "{{base_url}}/account/update", "host": ["{{base_url}}"], "path": ["account", "update"] }
+          }
+        },
+        {
+          "name": "Delete Account",
+          "request": {
+            "method": "DELETE",
+            "header": [{ "key": "Authorization", "value": "Bearer {{access_token}}" }],
+            "url": { "raw": "{{base_url}}/account", "host": ["{{base_url}}"], "path": ["account"] }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Payment",
+      "item": [
+        {
+          "name": "Transfer Money",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{access_token}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"key\": \"txn-transfer-001\",\n    \"senderId\": \"{{account_id}}\",\n    \"receiverId\": \"REPLACE_WITH_RECEIVER_ID\",\n    \"amount\": 100\n}"
+            },
+            "url": { "raw": "{{base_url}}/payment/transfer", "host": ["{{base_url}}"], "path": ["payment", "transfer"] }
+          }
+        },
+        {
+          "name": "Transfer Money (Duplicate - test idempotency)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{access_token}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"key\": \"txn-transfer-001\",\n    \"senderId\": \"{{account_id}}\",\n    \"receiverId\": \"REPLACE_WITH_RECEIVER_ID\",\n    \"amount\": 100\n}"
+            },
+            "url": { "raw": "{{base_url}}/payment/transfer", "host": ["{{base_url}}"], "path": ["payment", "transfer"] }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Tests",
+      "item": [
+        {
+          "name": "Test - No Token (expect 403)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": { "raw": "{{base_url}}/account/{{account_id}}", "host": ["{{base_url}}"], "path": ["account", "{{account_id}}"] }
+          }
+        },
+        {
+          "name": "Test - Invalid Token (expect 403)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer invalidtoken123" }],
+            "url": { "raw": "{{base_url}}/account/{{account_id}}", "host": ["{{base_url}}"], "path": ["account", "{{account_id}}"] }
+          }
+        },
+        {
+          "name": "Test - Negative Amount (expect 400)",
+          "request": {
+            "method": "PUT",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{access_token}}" },
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"key\": \"txn-bad-001\",\n    \"accountId\": \"{{account_id}}\",\n    \"amount\": -100\n}"
+            },
+            "url": { "raw": "{{base_url}}/account/debit", "host": ["{{base_url}}"], "path": ["account", "debit"] }
+          }
+        },
+        {
+          "name": "Test - Empty Username (expect 400)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"name\": \"\",\n    \"password\": \"password123\"\n}"
+            },
+            "url": { "raw": "{{base_url}}/auth/signup", "host": ["{{base_url}}"], "path": ["auth", "signup"] }
+          }
+        },
+        {
+          "name": "Test - Rate Limit (send 6 times fast)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{access_token}}" }],
+            "url": { "raw": "{{base_url}}/account/me", "host": ["{{base_url}}"], "path": ["account", "me"] }
+          }
+        }
+      ]
+    }
+  ]
+}
