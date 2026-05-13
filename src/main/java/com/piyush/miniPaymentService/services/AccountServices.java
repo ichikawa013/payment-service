@@ -144,11 +144,11 @@ public class AccountServices {
                     acc.credit(amount);
                     accountRepository.save(acc);
 
-                    logger.info("Debit success for account {}" , acc.getAccountId());
+                    logger.info("Credit success for account {}" , acc.getAccountId());
                     txn.setStatus("SUCCESS");
                     return acc;
                 } catch (BadRequestHandler e) {
-                    logger.info("Debit failed for account {}" , acc.getAccountId());
+                    logger.info("Credit failed for account {}" , acc.getAccountId());
                     txn.setStatus("FAILED");
                     throw new BadRequestHandler(e.getMessage());
                 } finally {

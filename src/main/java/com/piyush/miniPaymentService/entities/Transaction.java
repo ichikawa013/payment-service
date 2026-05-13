@@ -11,6 +11,7 @@ import java.util.UUID;
 
 @Getter
 @Setter
+@NoArgsConstructor
 @ToString
 @Document(collection = "transactions")
 public class Transaction {
